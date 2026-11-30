@@ -1,10 +1,6 @@
-// No third-party request until the visitor chooses a player. Links also work
-// without JavaScript and remain available if a provider cannot play a track.
+// Collection and individual work pages connect when the visitor loads a player.
 function loadPlayer(box) {
-  const {provider} = box.dataset;
-  const selected = box.querySelector('[data-album-track] option:checked');
-  const mediaId = selected?.value ?? box.dataset.mediaId;
-  const title = selected?.textContent ?? box.dataset.title;
+  const {provider, mediaId, title} = box.dataset;
   let src;
   if (provider === 'suno' && /^[0-9a-f-]{36}$/.test(mediaId)) {
     src = 'https://suno.com/embed/' + mediaId;
@@ -27,8 +23,27 @@ document.addEventListener('click', event => {
   if (button) loadPlayer(button.closest('[data-provider]'))?.focus();
 });
 
-document.addEventListener('change', event => {
-  if (!event.target.matches('[data-album-track]')) return;
-  const box = event.target.closest('[data-provider]');
-  if (box.querySelector('iframe')) loadPlayer(box);
-});
+// Bookmarks shared before the album had its own page still open the player.
+const albumLink = document.querySelector('[data-album-link]');
+if (albumLink && location.hash === '#both-sides-of-the-bay') {
+  location.replace(albumLink.href);
+}
+
+const albumPlayer = document.querySelector('[data-album-player]');
+if (albumPlayer) {
+  const tracks = [...albumPlayer.querySelectorAll('[data-track-id]')];
+  const frame = albumPlayer.querySelector('iframe');
+  let selected = 0;
+
+  for (const button of albumPlayer.querySelectorAll('[data-step]')) {
+    button.hidden = false;
+    button.addEventListener('click', () => {
+      tracks[selected].hidden = true;
+      selected = (selected + Number(button.dataset.step) + tracks.length) % tracks.length;
+      const track = tracks[selected];
+      track.hidden = false;
+      frame.title = track.querySelector('strong').textContent + ' - Suno player';
+      frame.src = 'https://suno.com/embed/' + track.dataset.trackId;
+    });
+  }
+}

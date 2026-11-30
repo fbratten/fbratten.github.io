@@ -8,27 +8,7 @@
     <span class="eyebrow">Ragnar Bratten · Suno album · 13 tracks</span>
     <h2 id="bay-album-title">Both Sides of the Bay</h2>
     <p class="intro">Rock and thrash around San Francisco Bay, circa 1989. From a tollbooth at three in the morning to a coffee seller in the stands at Candlestick Park.</p>
-    <div class="player-box" data-provider="suno">
-      <label class="album-track-picker">Choose a track
-        <select data-album-track>
-          <option value="94eb4842-b5dc-44fa-bde9-47e72e0d45cd">01. Bridge Toll at 3 AM</option>
-          <option value="e119bf83-4e8e-4dae-bbfb-05ae65e92d04">02. Telegraph Avenue Riot</option>
-          <option value="64be1530-48c6-4320-8ff9-9c5ffc65ec7e">03. Oakland Dockside</option>
-          <option value="b74541b2-5ef3-4104-a1d2-48801b4bee00">04. Foghorn Alley</option>
-          <option value="b147481d-8251-42c8-bf17-d33f379f6f55">05. Bleacher Seat Nine</option>
-          <option value="5c0505f8-ed2d-4af9-bc8e-692169a245e5">06. Eastside Run</option>
-          <option value="6e1ce376-2979-4302-82a9-196d72c17ea8">07. Hold it high, Oakland</option>
-          <option value="8e4f5707-7706-455e-b811-bf3b2e24c259">08. Two Bucks for Coffee</option>
-          <option value="40453ac3-4db9-4a4d-9a57-caa801890e52">09. Marin Headlands Static</option>
-          <option value="9ba0b900-5e17-4e54-8759-496c882dfd80">10. Bay Mud &amp; Iron</option>
-          <option value="a7fab51c-a34e-48cd-9a23-b51b8efaab01">11. Turnstile Blues (Fast Lane)</option>
-          <option value="dba66543-e4c3-48a8-b1e3-df1364f1305e">12. Last Ferry Out</option>
-          <option value="4a477bbc-fa3d-4979-9736-b12bf7eb8ee2">13. Roll Call at Candlestick</option>
-        </select>
-      </label>
-      <div data-player-slot><button class="button primary" type="button" data-load-player>Load Suno album player</button></div>
-      <a class="player-fallback" href="https://suno.com/album/ad9f3cd2-aaa3-4358-b22c-a1ef69ddc982" target="_blank" rel="noopener">Open album on Suno ↗</a>
-    </div>
+    <div class="actions"><a class="button primary" data-album-link href="/creative/both-sides-of-the-bay/">Listen to the album →</a></div>
   </div>
 </section>
 <section class="section section-anchor" id="own-vocals"><div class="paper vocals-panel">
