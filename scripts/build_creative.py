@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
+STYLE_VERSION = sha256((ROOT / 'creative/creative.css').read_bytes()).hexdigest()[:12]
 PLAYER_VERSION = sha256((ROOT / 'creative/players.js').read_bytes()).hexdigest()[:12]
 
 
@@ -27,14 +28,45 @@ def player(provider, item_id, title):
 <noscript><p>Use the link above to listen without JavaScript.</p></noscript></div>'''
 
 
-def page(title, description, route, body):
+def page(title, description, route, body, social=''):
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | Fredrik Brattén</title><meta name="description" content="{escape(description, quote=True)}">
-<link rel="canonical" href="https://fbratten.github.io{route}">
-<link rel="stylesheet" href="/creative/creative.css"><script src="/creative/players.js?v={PLAYER_VERSION}" defer></script>
+<link rel="canonical" href="https://fbratten.github.io{route}">{social}
+<link rel="stylesheet" href="/creative/creative.css?v={STYLE_VERSION}"><script src="/creative/players.js?v={PLAYER_VERSION}" defer></script>
 </head><body class="creative-page"><main id="main" tabindex="-1">{body}</main></body></html>
 '''
+
+
+def album_page(album, route):
+    tracks = album['tracks']
+    title = escape(album['title'])
+    cover = '/creative/media/both-sides-of-the-bay.jpeg'
+    description = 'Rock and thrash around San Francisco Bay, circa 1989. From a tollbooth at three in the morning to a coffee seller in the stands at Candlestick Park.'
+    entries = []
+    for number, track in enumerate(tracks, start=1):
+        assert re.fullmatch(r'[0-9a-f-]{36}', track['id'])
+        visibility = '' if number == 1 else ' hidden'
+        entries.append(f'<li data-track-id="{track["id"]}"{visibility}><span>Track {number:02} / {len(tracks):02}</span><strong>{escape(track["title"])}</strong></li>')
+    first = tracks[0]
+    body = f'''<div class="shell"><article class="album-room">
+<img class="album-art" src="{cover}" alt="{title} album cover" width="1024" height="1024">
+<header class="album-heading"><p class="eyebrow">Ragnar Bratten · {len(tracks)} tracks</p><h1>{title}</h1></header>
+<div class="album-deck" data-album-player>
+<div class="album-transport" role="group" aria-label="Album tracks">
+<button class="album-arrow" data-step="-1" type="button" aria-label="Previous track" title="Previous track" hidden><span aria-hidden="true"></span></button>
+<ol class="album-track" aria-live="polite" aria-atomic="true">{''.join(entries)}</ol>
+<button class="album-arrow" data-step="1" type="button" aria-label="Next track" title="Next track" hidden><span aria-hidden="true"></span></button>
+</div>
+<iframe title="{escape(first["title"], quote=True)} - Suno player" src="https://suno.com/embed/{first["id"]}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+<a class="player-fallback" href="{escape(album['url'], quote=True)}" target="_blank" rel="noopener">Open album on Suno ↗</a>
+</div><p class="intro album-description">{description}</p></article></div>'''
+    social = f'''
+<meta property="og:type" content="music.album"><meta property="og:title" content="{title} · Ragnar Bratten">
+<meta property="og:description" content="{description}"><meta property="og:url" content="https://fbratten.github.io{route}">
+<meta property="og:image" content="https://fbratten.github.io{cover}"><meta property="og:image:alt" content="{title} album cover">
+<meta name="twitter:card" content="summary_large_image">'''
+    return page(album['title'] + ' · Ragnar Bratten', description, route, body, social)
 
 
 def render():
@@ -73,6 +105,9 @@ def render():
 {media_section}
 {content}<div class="bottom-cta"><p>Music, moving images and the decisions behind them.</p><a class="button" href="/creative/#works">Explore the collection →</a></div></div>'''
         output[ROOT / route.strip('/') / 'index.html'] = page(w['title'], w['desc'], route, body)
+    album = json.loads((ROOT / 'creative/source/both-sides-of-the-bay.json').read_text())
+    route = '/creative/both-sides-of-the-bay/'
+    output[ROOT / route.strip('/') / 'index.html'] = album_page(album, route)
     home = home_source
     home = home.replace('<!-- CREATIVE:WORKS -->', '<div class="works" id="work-grid">' + '\n'.join(cards) + '</div><div class="works works--compact" aria-label="More music">' + '\n'.join(compact_cards) + '</div>')
     for item_id, title in [('791d21b2-c908-4a1e-8861-ff300ae66461', 'Superposition Baby, more Concepts than You got Cells'), ('03f72637-ce31-4334-8eee-0e5d761414a3', 'Awaken Wired (Chalumeau, Sul)')]:
@@ -118,4 +153,4 @@ if __name__ == '__main__':
             path.write_text(content)
         for path, content in build_navigation.render().items():
             path.write_text(content)
-    print('Music & Film: ten static routes are current.')
+    print(f'Music & Film: {len(generated)} static routes are current.')

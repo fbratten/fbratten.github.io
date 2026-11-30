@@ -74,21 +74,47 @@ try {
     }
   }
   assert.deepEqual(external, [], 'No provider connection before a click');
-  await page.goto(base + '/creative/#both-sides-of-the-bay');
-  const album = page.locator('#both-sides-of-the-bay');
-  const picker = album.getByRole('combobox', {name:'Choose a track'});
-  assert.equal(await picker.locator('option').count(), 13);
-  assert.equal(await picker.inputValue(), '94eb4842-b5dc-44fa-bde9-47e72e0d45cd');
-  await picker.selectOption({label:'02. Telegraph Avenue Riot'});
-  assert.deepEqual(external, [], 'Selecting before loading must not contact Suno');
-  await album.getByRole('button', {name:'Load Suno album player'}).click();
-  const albumId = 'ad9f3cd2-aaa3-4358-b22c-a1ef69ddc982';
-  assert.equal(await album.locator('iframe').getAttribute('src'), 'https://suno.com/embed/e119bf83-4e8e-4dae-bbfb-05ae65e92d04');
-  await picker.selectOption({label:'13. Roll Call at Candlestick'});
-  assert.equal(await album.locator('iframe').count(), 1);
-  assert.equal(await album.locator('iframe').getAttribute('src'), 'https://suno.com/embed/4a477bbc-fa3d-4979-9736-b12bf7eb8ee2');
+  const albumRoute = '/creative/both-sides-of-the-bay/';
+  const release = JSON.parse(await readFile(new URL('../creative/source/both-sides-of-the-bay.json', import.meta.url)));
+  await page.goto(base + '/creative/');
+  await page.getByRole('link', {name:'Listen to the album'}).click();
+  await page.waitForURL(base + albumRoute);
+  const album = page.locator('[data-album-player]');
+  const frame = album.locator('iframe');
+  const next = album.getByRole('button', {name:'Next track'});
+  const previous = album.getByRole('button', {name:'Previous track'});
+
+  async function checkTrack(index) {
+    const {title, id} = release.tracks[index];
+    assert.equal(await frame.count(), 1);
+    assert.equal(await frame.getAttribute('src'), 'https://suno.com/embed/' + id);
+    assert.equal(await frame.getAttribute('title'), title + ' - Suno player');
+    assert.equal(await album.locator('li:visible strong').innerText(), title);
+  }
+
+  for (const width of [320, 390, 1365]) {
+    await page.setViewportSize({width, height:800});
+    await checkTrack(0);
+    assert.equal(await page.getByRole('combobox').count(), 0);
+    assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const playerBounds = await frame.boundingBox();
+    assert(playerBounds.y + playerBounds.height <= 800, 'Player must fit on the first screen');
+    await page.screenshot({path: `${shots}/bay-album-${width}.png`});
+  }
+  await previous.click();
+  await checkTrack(release.tracks.length - 1);
+  await next.focus();
+  for (let index = 0; index < release.tracks.length; index++) {
+    await page.keyboard.press('Enter');
+    await checkTrack(index);
+    assert(await next.evaluate(button => button === document.activeElement));
+  }
   await album.frameLocator('iframe').getByText('Allowed frame loaded.').waitFor();
   assert.deepEqual(await page.evaluate(() => window.cspFailures), []);
+  await page.goto(base + '/creative/#both-sides-of-the-bay');
+  await page.waitForURL(base + albumRoute);
+  await checkTrack(0);
+  assert.equal(await page.getByRole('contentinfo').count(), 1);
   for (const work of works) {
     await page.goto(base + '/creative/' + work.id + '/');
     if (work.suno) {
@@ -121,9 +147,13 @@ try {
   assert.equal(blocked, 'frame-src');
   assert.deepEqual(errors, []);
   const noJS = await browser.newContext({javaScriptEnabled:false});
+  await noJS.route('https://suno.com/embed/**', route => route.fulfill({contentType:'text/html', body:'<title>Suno</title>'}));
   const plain = await noJS.newPage();
   await plain.goto(base + '/creative/');
-  assert.equal(await plain.getByRole('link', {name:'Open album on Suno'}).getAttribute('href'), 'https://suno.com/album/' + albumId);
+  await plain.getByRole('link', {name:'Listen to the album'}).click();
+  assert.equal(await plain.getByRole('link', {name:'Open album on Suno'}).getAttribute('href'), release.url);
+  assert.equal(await plain.getByRole('button', {name:'Next track'}).count(), 0);
+  await plain.goto(base + '/creative/');
   await plain.locator('.work-card').first().click();
   await plain.getByRole('link', {name:'Open on Suno', exact:false}).waitFor();
   assert.equal(await plain.locator('audio').count(), 1);

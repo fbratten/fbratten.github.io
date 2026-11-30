@@ -32,6 +32,7 @@ LABELS = {"/": "Home", "/projects/": "Projects", "/methods/": "Methods & Labs",
           "/blueprint-ai-studio/labs/rules-authority-enforcement/": "Rules, authority & enforcement",
           "/404.html": "Page not found"}
 LABELS["/creative/"] = "Music & Film"
+LABELS["/creative/both-sides-of-the-bay/"] = "Both Sides of the Bay"
 for work in json.loads((ROOT / "creative/source/works.json").read_text()):
     LABELS["/creative/" + work["id"] + "/"] = work["title"]
 
@@ -155,7 +156,8 @@ def directory_html():
     groups = [
         ("Start", [("/", "Home"), ("/projects/", "Projects"), ("/methods/", "Methods & Labs"),
                    ("/harnessing/", "Harnessing Library"), ("/labs/", "Lab directory"), ("/articles/", "Writing"), ("/build-log/", "Build log")]),
-        ("Music & Film", [("/creative/", "Collection: listen, watch and explore")]+[("/creative/"+w["id"]+"/", w["title"]) for w in json.loads((ROOT / "creative/source/works.json").read_text())]),
+        ("Music & Film", [("/creative/", "Collection: listen, watch and explore"),
+                         ("/creative/both-sides-of-the-bay/", LABELS["/creative/both-sides-of-the-bay/"])]+[("/creative/"+w["id"]+"/", w["title"]) for w in json.loads((ROOT / "creative/source/works.json").read_text())]),
         ("Interactive AI testing labs", [("/labs/testing-architecture/", "Testing architecture"),
                                          ("/labs/fault-injection/", "Fault injection & test gates"),
                                          ("/labs/ai-evaluation-ci-cd/", "AI evaluation & CI/CD"),

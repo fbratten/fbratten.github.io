@@ -1,11 +1,11 @@
 # Music & Film integration (2026-11-12)
 
-The current collection is `creative/index.html`, with six permanent work routes.
+The current collection is `creative/index.html`, with nine individual work pages and the standalone album at [/creative/both-sides-of-the-bay/](/creative/both-sides-of-the-bay/).
 The original review preview and its two source attachments are preserved unchanged
 below this integration. See [integration and verification](../docs/music-film-integration-20261112.md)
 and [media evidence](../docs/music-film-media-evidence-20261112.json).
 
-Edit `creative/source/works.json` and `creative/source/home.html.txt`, then run:
+Edit `creative/source/works.json`, `creative/source/home.html.txt` and `creative/source/both-sides-of-the-bay.json`, then run:
 
 ```sh
 python scripts/build_creative.py
@@ -15,7 +15,7 @@ python tests/navigation_contract.py
 ```
 
 The generator also refreshes shared navigation, the directory and sitemap.
-`creative/players.js` loads Suno or YouTube only after a visitor chooses a player.
+The collection and individual works connect to Suno or YouTube after a visitor loads a player. The standalone album opens its first Suno player immediately. Its arrows switch tracks in release order and wrap at either end.
 Original cover bytes are kept locally; external provider links remain usable
 without JavaScript. The release step applies a limited media policy to `creative/`.
 
