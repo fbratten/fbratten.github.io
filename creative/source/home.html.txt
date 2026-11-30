@@ -2,6 +2,18 @@
 <div class="shell">
 <section class="hero"><div><span class="eyebrow">Music / Moving images / Creative process</span><h1>Works to hear.<em>Stories behind<br>the sound.</em></h1><p class="intro">Music, music videos and experiments in composition. Explore the work, then follow the choices that shaped it.</p><div class="actions"><a class="button primary" href="#works">Explore the works ↓</a><a class="button" href="/creative/hud-mot-hud/">Start with Hud mot hud ↗</a></div><p class="fine">Music, artwork and film by Fredrik Brattén. Released as Ragnar Bratten.</p></div><figure class="hero-art"><img class="hero-cover" src="/creative/media/hud-mot-hud.jpeg" alt="Hud mot hud artwork from the selected Suno version" width="1280" height="720"><figcaption><a href="/creative/hud-mot-hud/">Hud mot hud: listen and explore the making →</a></figcaption></figure></section>
 <nav class="index-strip" aria-label="Explore this collection"><a href="#works"><span class="n">01</span><div><b>Listen &amp; watch</b><span>Nine selected works</span></div></a><a href="/creative/awaken-wired/"><span class="n">02</span><div><b>Awaken Wired</b><span>Complete composition notebook</span></div></a><a href="/creative/superposition-baby/"><span class="n">03</span><div><b>Superposition Baby</b><span>A rap battle about AI concepts</span></div></a></nav>
+<section class="section section-anchor album-feature" id="both-sides-of-the-bay" aria-labelledby="bay-album-title">
+  <img class="cover-image" src="/creative/media/both-sides-of-the-bay.jpeg" alt="Both Sides of the Bay album cover" width="1024" height="1024" loading="lazy" decoding="async">
+  <div>
+    <span class="eyebrow">Ragnar Bratten · Suno album · 13 tracks</span>
+    <h2 id="bay-album-title">Both Sides of the Bay</h2>
+    <p class="intro">Rock and thrash around San Francisco Bay, circa 1989. From a tollbooth at three in the morning to a coffee seller in the stands at Candlestick Park.</p>
+    <div class="player-box" data-provider="suno-album" data-media-id="ad9f3cd2-aaa3-4358-b22c-a1ef69ddc982" data-title="Both Sides of the Bay">
+      <div data-player-slot><button class="button primary" type="button" data-load-player>Load Suno album player</button></div>
+      <a class="player-fallback" href="https://suno.com/album/ad9f3cd2-aaa3-4358-b22c-a1ef69ddc982" target="_blank" rel="noopener">Open album on Suno ↗</a>
+    </div>
+  </div>
+</section>
 <section class="section section-anchor" id="own-vocals"><div class="paper vocals-panel">
 <span class="eyebrow">The singer behind the work</span><h2>Recording my own vocals.</h2>
 <div class="vocal-copy"><p>I sing and record my own material in the vocal booth of a physical recording studio. I have sung in a few bands over the years, although the past few years have been quieter on that front.</p><p>Singing takes regular practice, and I feel that in my own voice. I cannot always reach the higher notes or hold a note for as long as I would like. This is where AI helps me enormously in making the music I want to make.</p></div>
