@@ -92,11 +92,23 @@ try {
     assert.equal(await album.locator('li:visible strong').innerText(), title);
   }
 
-  for (const width of [320, 390, 1365]) {
+  for (const width of [320, 390, 700, 701, 840, 1024, 1365]) {
     await page.setViewportSize({width, height:800});
     await checkTrack(0);
     assert.equal(await page.getByRole('combobox').count(), 0);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    const art = page.getByRole('img', {name:'Both Sides of the Bay album cover'});
+    await art.evaluate(image => image.decode());
+    const cover = await art.boundingBox();
+    const deck = await album.boundingBox();
+    assert(Math.abs(cover.width - cover.height) < 1, 'Album cover must stay square');
+    if (width > 700) {
+      assert(Math.abs(cover.y - deck.y) < 1, 'Cover and player must share their top edge');
+      assert(cover.x + cover.width < deck.x, 'Cover must sit to the left of the player');
+    } else {
+      assert(cover.y + cover.height <= deck.y, 'Compact cover must clear the full-width player');
+      assert(Math.abs(cover.x - deck.x) < 1, 'Mobile cover and player must share a left edge');
+    }
     const playerBounds = await frame.boundingBox();
     assert(playerBounds.y + playerBounds.height <= 800, 'Player must fit on the first screen');
     await page.screenshot({path: `${shots}/bay-album-${width}.png`});

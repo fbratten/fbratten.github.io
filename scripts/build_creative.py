@@ -50,8 +50,8 @@ def album_page(album, route):
         entries.append(f'<li data-track-id="{track["id"]}"{visibility}><span>Track {number:02} / {len(tracks):02}</span><strong>{escape(track["title"])}</strong></li>')
     first = tracks[0]
     body = f'''<div class="shell"><article class="album-room">
-<img class="album-art" src="{cover}" alt="{title} album cover" width="1024" height="1024">
 <header class="album-heading"><p class="eyebrow">Ragnar Bratten · {len(tracks)} tracks</p><h1>{title}</h1></header>
+<img class="album-art" src="{cover}" alt="{title} album cover" width="1024" height="1024">
 <div class="album-deck" data-album-player>
 <div class="album-transport" role="group" aria-label="Album tracks">
 <button class="album-arrow" data-step="-1" type="button" aria-label="Previous track" title="Previous track" hidden><span aria-hidden="true"></span></button>
@@ -59,7 +59,7 @@ def album_page(album, route):
 <button class="album-arrow" data-step="1" type="button" aria-label="Next track" title="Next track" hidden><span aria-hidden="true"></span></button>
 </div>
 <iframe title="{escape(first["title"], quote=True)} - Suno player" src="https://suno.com/embed/{first["id"]}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
-<a class="player-fallback" href="{escape(album['url'], quote=True)}" target="_blank" rel="noopener">Open album on Suno ↗</a>
+<a class="player-fallback" href="{escape(album['url'], quote=True)}" target="_blank" rel="noopener">Open album on Suno</a>
 </div><p class="intro album-description">{description}</p></article></div>'''
     social = f'''
 <meta property="og:type" content="music.album"><meta property="og:title" content="{title} · Ragnar Bratten">
