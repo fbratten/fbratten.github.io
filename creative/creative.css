@@ -47,11 +47,13 @@
 .album-feature .intro { margin-top: 16px; }
 .album-room {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
-  grid-template-areas: "art heading" "art deck" "art story";
+  max-width: 1120px;
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  grid-template-areas: "heading heading" "art deck" "art story";
   grid-template-rows: auto auto 1fr;
-  gap: 20px clamp(28px, 5vw, 64px);
-  padding: clamp(24px, 4vw, 52px) 0;
+  gap: 20px clamp(24px, 3vw, 40px);
+  padding: clamp(24px, 3vw, 36px) 0;
   align-items: start;
 }
 .album-art { grid-area: art; display: block; width: 100%; height: auto; border-radius: 6px; }
@@ -73,7 +75,13 @@
 .album-description { grid-area: story; font-size: 17px; }
 @media (max-width: 640px) {
   .album-feature { grid-template-columns: minmax(0, 1fr); }
-  .album-room { grid-template-columns: clamp(76px, 24vw, 132px) minmax(0, 1fr); grid-template-areas: "art heading" "deck deck" "story story"; gap: 18px 14px; }
+}
+@media (max-width: 700px) {
+  .album-room {
+    grid-template-columns: clamp(84px, 27vw, 150px) minmax(0, 1fr);
+    grid-template-areas: "art heading" "deck deck" "story story";
+    gap: 18px 14px;
+  }
   .album-heading { align-self: center; }
   .album-heading h1 { font-size: clamp(28px, 7vw, 43px); }
   .album-heading .eyebrow { font-size: 10px; letter-spacing: .08em; }
