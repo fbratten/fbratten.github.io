@@ -46,10 +46,20 @@
 }
 .album-feature .intro { margin-top: 16px; }
 .album-feature .player-box { margin: 24px 0 0; }
-.player-box[data-provider="suno-album"] iframe { height: 460px; }
+.album-track-picker { display: grid; gap: 6px; margin-bottom: 16px; }
+.album-track-picker select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  font: inherit;
+}
 @media (max-width: 640px) {
   .album-feature { grid-template-columns: minmax(0, 1fr); }
 }
 @media (scripting: none) {
-  .album-feature [data-load-player] { display: none; }
+  .album-feature [data-load-player], .album-track-picker { display: none; }
 }
