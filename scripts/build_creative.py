@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Render the admitted Music & Film content into ordinary static routes."""
 import argparse
+from hashlib import sha256
 import json
 from html import escape
 from pathlib import Path
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
+PLAYER_VERSION = sha256((ROOT / 'creative/players.js').read_bytes()).hexdigest()[:12]
 
 
 def player(provider, item_id, title):
@@ -30,7 +32,7 @@ def page(title, description, route, body):
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title)} | Fredrik Brattén</title><meta name="description" content="{escape(description, quote=True)}">
 <link rel="canonical" href="https://fbratten.github.io{route}">
-<link rel="stylesheet" href="/creative/creative.css"><script src="/creative/players.js" defer></script>
+<link rel="stylesheet" href="/creative/creative.css"><script src="/creative/players.js?v={PLAYER_VERSION}" defer></script>
 </head><body class="creative-page"><main id="main" tabindex="-1">{body}</main></body></html>
 '''
 
