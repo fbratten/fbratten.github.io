@@ -76,9 +76,17 @@ try {
   assert.deepEqual(external, [], 'No provider connection before a click');
   await page.goto(base + '/creative/#both-sides-of-the-bay');
   const album = page.locator('#both-sides-of-the-bay');
+  const picker = album.getByRole('combobox', {name:'Choose a track'});
+  assert.equal(await picker.locator('option').count(), 13);
+  assert.equal(await picker.inputValue(), '94eb4842-b5dc-44fa-bde9-47e72e0d45cd');
+  await picker.selectOption({label:'02. Telegraph Avenue Riot'});
+  assert.deepEqual(external, [], 'Selecting before loading must not contact Suno');
   await album.getByRole('button', {name:'Load Suno album player'}).click();
   const albumId = 'ad9f3cd2-aaa3-4358-b22c-a1ef69ddc982';
-  assert.equal(await album.locator('iframe').getAttribute('src'), 'https://suno.com/embed/album/' + albumId);
+  assert.equal(await album.locator('iframe').getAttribute('src'), 'https://suno.com/embed/e119bf83-4e8e-4dae-bbfb-05ae65e92d04');
+  await picker.selectOption({label:'13. Roll Call at Candlestick'});
+  assert.equal(await album.locator('iframe').count(), 1);
+  assert.equal(await album.locator('iframe').getAttribute('src'), 'https://suno.com/embed/4a477bbc-fa3d-4979-9736-b12bf7eb8ee2');
   await album.frameLocator('iframe').getByText('Allowed frame loaded.').waitFor();
   assert.deepEqual(await page.evaluate(() => window.cspFailures), []);
   for (const work of works) {
