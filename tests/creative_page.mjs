@@ -74,6 +74,13 @@ try {
     }
   }
   assert.deepEqual(external, [], 'No provider connection before a click');
+  await page.goto(base + '/creative/#both-sides-of-the-bay');
+  const album = page.locator('#both-sides-of-the-bay');
+  await album.getByRole('button', {name:'Load Suno album player'}).click();
+  const albumId = 'ad9f3cd2-aaa3-4358-b22c-a1ef69ddc982';
+  assert.equal(await album.locator('iframe').getAttribute('src'), 'https://suno.com/embed/album/' + albumId);
+  await album.frameLocator('iframe').getByText('Allowed frame loaded.').waitFor();
+  assert.deepEqual(await page.evaluate(() => window.cspFailures), []);
   for (const work of works) {
     await page.goto(base + '/creative/' + work.id + '/');
     if (work.suno) {
@@ -108,6 +115,7 @@ try {
   const noJS = await browser.newContext({javaScriptEnabled:false});
   const plain = await noJS.newPage();
   await plain.goto(base + '/creative/');
+  assert.equal(await plain.getByRole('link', {name:'Open album on Suno'}).getAttribute('href'), 'https://suno.com/album/' + albumId);
   await plain.locator('.work-card').first().click();
   await plain.getByRole('link', {name:'Open on Suno', exact:false}).waitFor();
   assert.equal(await plain.locator('audio').count(), 1);

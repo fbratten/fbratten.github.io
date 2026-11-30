@@ -37,3 +37,19 @@
 .work-card--compact{display:grid;grid-template-columns:20% minmax(0,1fr);gap:16px;align-items:start}
 .work-card--compact figure{margin:0}.work-card--compact h3{font-size:18px;line-height:1.25;margin:0 0 8px}
 .work-card--compact p{font-size:13px;line-height:1.5}.work-card--compact .meta{font-size:10px;margin-top:10px}
+
+.album-feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr);
+  gap: clamp(24px, 5vw, 64px);
+  align-items: start;
+}
+.album-feature .intro { margin-top: 16px; }
+.album-feature .player-box { margin: 24px 0 0; }
+.player-box[data-provider="suno-album"] iframe { height: 460px; }
+@media (max-width: 640px) {
+  .album-feature { grid-template-columns: minmax(0, 1fr); }
+}
+@media (scripting: none) {
+  .album-feature [data-load-player] { display: none; }
+}
