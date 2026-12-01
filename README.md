@@ -60,11 +60,26 @@ public progress update procedure.
 
 ## Publishing the tested site
 
-The Pages interaction workflow builds the Jekyll site from the tracked commit,
-applies per-page script hashes, records the release SHA and resource digests,
-and runs the browser checks on that output. Only a successful verification of
-`main` can upload the artifact used by the deployment job. Live acceptance
-compares the published receipt and bytes to the tested artifact.
+The Pages interaction workflow builds the Jekyll site from the tracked commit
+and seals the result with `scripts/pages_release.py`. Every HTML file in the
+built tree gets exactly one browser policy with per-page script hashes, pages
+rendered from Markdown included. `pages-release.json` then records the release
+SHA and the SHA-256 of every other built file. Before anything can be uploaded,
+`check` fails with the exact path if a page has no policy, has more than one,
+loads a third-party script, or if the tree and the manifest disagree. The
+browser checks run on that output. Only a successful verification of `main` can
+upload the artifact used by the deployment job.
+
+Live acceptance fetches the published receipt, compares its SHA-256 with the
+digest the build job produced, then fetches every file the manifest lists and
+compares the bytes. It reports how many of the listed files match and names
+each one that differs or is missing. The receipt is not in its own list; the
+build digest is what vouches for it. A file that is published but not listed
+cannot be detected, because a static host offers no directory listing.
+
+A page that needs a stricter policy than the common one declares it in
+`PAGE_TIGHTENING` in the same script. A page must not carry its own
+`Content-Security-Policy` meta; sealing stops if one does.
 
 For the one-time cutover, select **GitHub Actions** as the Pages source and
 require the **verify** PR check on `main`. Preserve the existing review and
