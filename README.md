@@ -61,19 +61,23 @@ public progress update procedure.
 ## Publishing the tested site
 
 The Pages interaction workflow builds the Jekyll site from the tracked commit
-and seals the result with `scripts/pages_release.py`. Every HTML file in the
+and seals the result with `scripts/pages_release.py`. Every `.html` file in the
 built tree gets exactly one browser policy with per-page script hashes, pages
-rendered from Markdown included. `pages-release.json` then records the release
-SHA and the SHA-256 of every other built file. Before anything can be uploaded,
-`check` fails with the exact path if a page has no policy, has more than one,
-loads a third-party script, or if the tree and the manifest disagree. The
-browser checks run on that output. Only a successful verification of `main` can
+rendered from Markdown included. The theme ends those pages with an anchor
+script from cdnjs; the policy admits no third-party script, so sealing removes
+it. Their heading ids and direct links are unchanged, and only the hover link
+beside each heading is gone. `pages-release.json` then records the release SHA
+and the SHA-256 of every other built file. `check` fails with the exact path if
+a page has no policy, has more than one, loads a third-party script or uses
+another HTML suffix, or if the tree, the manifest and the digest that sealing
+printed disagree. It runs after sealing and again before the tree is packaged.
+The browser checks run on that output. Only a successful verification of `main` can
 upload the artifact used by the deployment job.
 
 Live acceptance fetches the published receipt, compares its SHA-256 with the
 digest the build job produced, then fetches every file the manifest lists and
-compares the bytes. It reports how many of the listed files match and names
-each one that differs or is missing. The receipt is not in its own list; the
+compares the bytes. It reports how many of the listed files match and, when
+they do not all match, names each one that differs or is missing. The receipt is not in its own list; the
 build digest is what vouches for it. A file that is published but not listed
 cannot be detected, because a static host offers no directory listing.
 

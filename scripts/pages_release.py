@@ -4,7 +4,8 @@ seal    Give every HTML file in the built tree the release policy, then write a
         manifest of every other file as pages-release.json. Prints the SHA-256
         of that receipt: the build reference the later steps trust.
 check   Fail, naming the path, if any built HTML file lacks exactly one policy,
-        loads a third-party script, or if the tree and the manifest disagree.
+        loads a third-party script, or if the tree, the manifest and the build
+        reference disagree.
 verify  Fetch the published receipt, compare it with the build reference, then
         fetch every listed file and compare its bytes.
 
@@ -15,6 +16,7 @@ so verify cannot see published files that the manifest does not name.
 import argparse
 import base64
 import hashlib
+import http.client
 import json
 import re
 import subprocess
@@ -28,6 +30,12 @@ from urllib.request import Request, urlopen
 
 ORIGIN = "https://fbratten.github.io/"
 RECEIPT = "pages-release.json"
+# Seal covers .html. Other HTML suffixes would be served unsealed, so check refuses them.
+UNSEALED_HTML = {".htm", ".xhtml"}
+# A truncated response is not an OSError.
+FETCH_ERRORS = (OSError, http.client.HTTPException)
+# One pass over the published files may not outlast this many seconds.
+PASS_LIMIT = 600
 
 # Pages that keep a stricter policy than the common one. A value may only drop
 # sources from the common directive; policy_for refuses anything else.
@@ -171,10 +179,12 @@ def seal(output, sha):
     return seal_tree(output, sha)
 
 
-def check_tree(output):
+def check_tree(output, reference=None):
     files = files_in(output)
     pages = sorted(name for name in files if name.endswith(".html"))
-    problems = []
+    problems = [f"{name}: HTML that the seal does not cover; publish pages as .html"
+                for name in sorted(files)
+                if Path(name).suffix.lower() in UNSEALED_HTML | {".html"} and not name.endswith(".html")]
     for name in pages:
         facts = Page(files[name].read_text(encoding="utf-8"))
         if len(facts.policies) != 1:
@@ -183,11 +193,11 @@ def check_tree(output):
             problems.append(f"{name}: the Content-Security-Policy meta is not the first element in head")
         for source in facts.foreign_scripts:
             problems.append(f"{name}: third-party script {source}")
-    listed = {}
-    if RECEIPT in files:
-        listed = json.loads(files[RECEIPT].read_bytes())["files"]
-    else:
-        problems.append(f"{RECEIPT}: missing from the tree")
+    if RECEIPT not in files:
+        return problems + [f"{RECEIPT}: missing from the tree"], len(pages), 0
+    if reference and digest_of(files[RECEIPT]) != reference:
+        problems.append(f"{RECEIPT}: differs from build reference {reference}")
+    listed = json.loads(files[RECEIPT].read_bytes())["files"]
     built = {name for name in files if name != RECEIPT}
     for name in sorted(listed.keys() - built):
         problems.append(f"{name}: listed in the manifest but missing from the tree")
@@ -199,10 +209,10 @@ def check_tree(output):
     return problems, len(pages), len(listed)
 
 
-def check(output):
-    problems, pages, listed = check_tree(output)
+def check(output, reference=None):
+    problems, pages, listed = check_tree(output, reference)
     if problems:
-        print(f"Release check failed for {len(problems)} paths:", file=sys.stderr)
+        print("Release check failed:", file=sys.stderr)
         for problem in problems:
             print("  " + problem, file=sys.stderr)
         raise SystemExit(1)
@@ -215,20 +225,24 @@ def fetch(origin, path, release):
         return response.read()
 
 
-def compare(reference, origin):
+def compare(reference, origin, stop):
     """Return the commit, the number of listed files and one line per file that does not match."""
     try:
         published = fetch(origin, RECEIPT, reference)
-    except OSError as error:
+    except FETCH_ERRORS as error:
         return None, 0, [f"{RECEIPT}: not retrievable ({error})"]
-    if hashlib.sha256(published).hexdigest() != reference:
-        return None, 0, [f"{RECEIPT}: differs from the tested build"]
+    found = hashlib.sha256(published).hexdigest()
+    if found != reference:
+        return None, 0, [f"{RECEIPT}: differs from the tested build (published {found})"]
     receipt = json.loads(published)
     problems = []
     for name, digest in receipt["files"].items():
+        if time.monotonic() >= stop:
+            problems.append(f"{name}: not fetched before the time limit")
+            continue
         try:
             body = fetch(origin, name, receipt["commit"])
-        except OSError as error:
+        except FETCH_ERRORS as error:
             problems.append(f"{name}: missing ({error})")
             continue
         if hashlib.sha256(body).hexdigest() != digest:
@@ -242,7 +256,7 @@ def verify(reference, origin=ORIGIN, deadline=600, pause=10):
     origin = origin.rstrip("/") + "/"
     stop = time.monotonic() + deadline
     while True:
-        commit, total, problems = compare(reference, origin)
+        commit, total, problems = compare(reference, origin, time.monotonic() + PASS_LIMIT)
         if not problems:
             print(f"Verified {commit}: {total} of {total} published files match the build manifest, "
                   f"and the receipt matches build reference {reference}.")
@@ -266,7 +280,9 @@ if __name__ == "__main__":
     build = cmd.add_parser("seal")
     build.add_argument("output", type=Path)
     build.add_argument("sha")
-    cmd.add_parser("check").add_argument("output", type=Path)
+    tree = cmd.add_parser("check")
+    tree.add_argument("output", type=Path)
+    tree.add_argument("--reference")
     live = cmd.add_parser("verify")
     live.add_argument("reference")
     live.add_argument("--origin", default=ORIGIN)
@@ -275,6 +291,6 @@ if __name__ == "__main__":
     if args.command == "seal":
         print(seal(args.output, args.sha))
     elif args.command == "check":
-        check(args.output)
+        check(args.output, args.reference)
     else:
         verify(args.reference, args.origin, args.deadline)

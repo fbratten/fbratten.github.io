@@ -88,7 +88,9 @@ jobs:
           receipt_sha256=$(python scripts/pages_release.py seal "$RUNNER_TEMP/pages-site" "$GITHUB_SHA")
           echo "receipt_sha256=$receipt_sha256" >> "$GITHUB_OUTPUT"
       - name: Check every built page and the release manifest
-        run: python scripts/pages_release.py check "$RUNNER_TEMP/pages-site"
+        env:
+          RECEIPT_SHA256: ${{ steps.seal.outputs.receipt_sha256 }}
+        run: python scripts/pages_release.py check "$RUNNER_TEMP/pages-site" --reference "$RECEIPT_SHA256"
 
       - name: Start local Pages server
         shell: bash
@@ -234,12 +236,14 @@ jobs:
         run: node tests/pages_security.mjs
       - name: Package exactly the tested Pages tree
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          RECEIPT_SHA256: ${{ steps.seal.outputs.receipt_sha256 }}
         run: |
           if [[ -n "$(find "$RUNNER_TEMP/pages-site" -type l -print -quit)" ]]; then
             echo "The deployable artifact must not contain symbolic links." >&2
             exit 1
           fi
-          python scripts/pages_release.py check "$RUNNER_TEMP/pages-site"
+          python scripts/pages_release.py check "$RUNNER_TEMP/pages-site" --reference "$RECEIPT_SHA256"
           tar --hard-dereference -C "$RUNNER_TEMP/pages-site" -cf "$RUNNER_TEMP/artifact.tar" .
       - name: Upload tested Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

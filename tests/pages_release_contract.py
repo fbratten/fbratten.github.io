@@ -6,6 +6,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import os
 import re
 import shutil
 import tempfile
@@ -131,8 +132,12 @@ with tempfile.TemporaryDirectory() as temp:
         assert policy['default-src'] == policy['object-src'] == policy['form-action'] == ["'none'"]
         assert policy['script-src-attr'] == policy['frame-src'] == ["'none'"]
 
-    # The normal build passes the pre-deployment check.
+    # The normal build passes the pre-deployment check, which also ties the
+    # receipt in the tree to the build reference.
     assert release.check_tree(site) == ([], len(PAGES), len(EVERY))
+    assert release.check_tree(site, reference) == ([], len(PAGES), len(EVERY))
+    assert release.check_tree(site, 'f' * 64)[0] == [
+        f'{release.RECEIPT}: differs from build reference {"f" * 64}']
 
     # A missing policy stops the check and names the exact path.
     broken = temp / 'missing-policy'
@@ -172,7 +177,16 @@ with tempfile.TemporaryDirectory() as temp:
         'late.txt: in the tree but not in the manifest',
         'assets/site.js: differs from the manifest']
     (broken / release.RECEIPT).unlink()
-    assert f'{release.RECEIPT}: missing from the tree' in release.check_tree(broken)[0]
+    assert release.check_tree(broken)[0] == [f'{release.RECEIPT}: missing from the tree']
+
+    # HTML under a suffix the seal does not cover is refused rather than published unsealed.
+    broken = temp / 'other-suffix'
+    shutil.copytree(site, broken)
+    (broken / 'old.htm').write_text(PAGES['index.html'], encoding='utf-8')
+    (broken / 'LOUD.HTML').write_text(PAGES['index.html'], encoding='utf-8')
+    faults = release.check_tree(broken)[0]
+    assert 'old.htm: HTML that the seal does not cover; publish pages as .html' in faults
+    assert 'LOUD.HTML: HTML that the seal does not cover; publish pages as .html' in faults
 
     # Sealing refuses what would leave a page with two policies or a wider one.
     refuses('already carries a Content-Security-Policy meta', release.seal_tree, site, SHA)
@@ -186,6 +200,7 @@ with tempfile.TemporaryDirectory() as temp:
 
     # A published copy that equals the build verifies in full, with a file count
     # taken from the manifest.
+    os.environ['no_proxy'] = os.environ['NO_PROXY'] = '127.0.0.1'
     server = ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(temp)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     origin = f'http://127.0.0.1:{server.server_port}/'
@@ -215,8 +230,15 @@ with tempfile.TemporaryDirectory() as temp:
         (published / release.RECEIPT).unlink()
         assert f'{release.RECEIPT}: not retrievable' in failing(release.verify, reference, origin + 'published', deadline=0)
         refuses('must be the SHA-256 that seal printed', release.verify, 'main', origin + 'site', deadline=0)
+
+        # A pass that runs out of time says which files it never fetched.
+        release.PASS_LIMIT = 0
+        report = failing(release.verify, reference, origin + 'site', deadline=0)
+        assert f'0 of {len(EVERY)} published files match the build manifest' in report
+        assert report.count(': not fetched before the time limit') == len(EVERY)
     finally:
         server.shutdown()
+        server.server_close()
 
 print(f'PASS: one policy on each of {len(PAGES)} built pages including a Markdown-rendered one, tightened pages, '
       f'pre-deployment faults named by path, full manifest of {len(EVERY)} files and byte-exact verify.')
