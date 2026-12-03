@@ -19,12 +19,11 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     outputs:
-      receipt: ${{ steps.seal.outputs.receipt }}
+      receipt_sha256: ${{ steps.seal.outputs.receipt_sha256 }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
           persist-credentials: false
 
       - name: Set up Python
@@ -48,6 +47,9 @@ jobs:
 
       - name: Validate Harnessing Library content and public boundary
         run: python tests/harnessing_library_contract.py
+
+      - name: Validate the release seal, pre-deployment check and manifest verification
+        run: python tests/pages_release_contract.py
 
       - name: Check generated English atlas
         run: python scripts/build_atlas_english.py --check
@@ -79,12 +81,16 @@ jobs:
         with:
           source: ./_pages_source
           destination: ./_site
-      - name: Apply the browser policy and record tested bytes
+      - name: Apply the browser policy to every built page and record all tested bytes
         id: seal
         run: |
           cp -R _site "$RUNNER_TEMP/pages-site"
-          receipt=$(python scripts/pages_release.py seal "$RUNNER_TEMP/pages-site" "$GITHUB_SHA")
-          echo "receipt=$receipt" >> "$GITHUB_OUTPUT"
+          receipt_sha256=$(python scripts/pages_release.py seal "$RUNNER_TEMP/pages-site" "$GITHUB_SHA")
+          echo "receipt_sha256=$receipt_sha256" >> "$GITHUB_OUTPUT"
+      - name: Check every built page and the release manifest
+        env:
+          RECEIPT_SHA256: ${{ steps.seal.outputs.receipt_sha256 }}
+        run: python scripts/pages_release.py check "$RUNNER_TEMP/pages-site" --reference "$RECEIPT_SHA256"
 
       - name: Start local Pages server
         shell: bash
@@ -230,11 +236,14 @@ jobs:
         run: node tests/pages_security.mjs
       - name: Package exactly the tested Pages tree
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          RECEIPT_SHA256: ${{ steps.seal.outputs.receipt_sha256 }}
         run: |
           if [[ -n "$(find "$RUNNER_TEMP/pages-site" -type l -print -quit)" ]]; then
             echo "The deployable artifact must not contain symbolic links." >&2
             exit 1
           fi
+          python scripts/pages_release.py check "$RUNNER_TEMP/pages-site" --reference "$RECEIPT_SHA256"
           tar --hard-dereference -C "$RUNNER_TEMP/pages-site" -cf "$RUNNER_TEMP/artifact.tar" .
       - name: Upload tested Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -274,10 +283,10 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
-      - name: Verify exact published commit and resource bytes
+      - name: Verify the published receipt and every published file against the tested build
         env:
-          EXPECTED_RECEIPT: ${{ needs.verify.outputs.receipt }}
-        run: python3 scripts/pages_release.py verify "$EXPECTED_RECEIPT"
+          RECEIPT_SHA256: ${{ needs.verify.outputs.receipt_sha256 }}
+        run: python3 scripts/pages_release.py verify "$RECEIPT_SHA256"
       - name: Install locked browser test dependencies
         run: |
           npm ci --ignore-scripts
