@@ -1,5 +1,23 @@
 [
   {
+    "date": "2026-12-08",
+    "state": "PUBLISHED",
+    "title": "Gotcha 003: a source check passed with zero quotations",
+    "summary": "An agent workflow found a section and reported that it supported a claim. Its list of quotations was empty. The illustrated review follows the correction and asks what the next agent should learn from it.",
+    "why_it_matters": "A quotation can match a meeting record word for word and still answer the wrong question. Finding the passage gives a reviewer something to check.",
+    "evidence": [
+      {
+        "label": "Read the illustrated review (Swedish)",
+        "url": "https://fbratten.github.io/build-log/gotcha-003/"
+      }
+    ],
+    "tags": [
+      "AI agents",
+      "verification",
+      "source evidence"
+    ]
+  },
+  {
     "date": "2026-11-07",
     "state": "PUBLISHED",
     "title": "Harnessing Library: learning by following workplace situations",

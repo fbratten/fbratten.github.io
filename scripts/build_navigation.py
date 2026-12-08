@@ -31,6 +31,7 @@ LABELS = {"/": "Home", "/projects/": "Projects", "/methods/": "Methods & Labs",
           "/methods/solutions/": "Solution-space map",
           "/blueprint-ai-studio/labs/rules-authority-enforcement/": "Rules, authority & enforcement",
           "/404.html": "Page not found"}
+LABELS["/build-log/gotcha-003/"] = "Gotcha 003"
 LABELS["/creative/"] = "Music & Film"
 LABELS["/creative/both-sides-of-the-bay/"] = "Both Sides of the Bay"
 for work in json.loads((ROOT / "creative/source/works.json").read_text()):
@@ -62,6 +63,7 @@ def path_url(path):
 
 
 def section_for(url):
+    if url.startswith("/build-log/"): return "/build-log/"
     if url.startswith("/creative/"): return "/creative/"
     if url.startswith("/methods/") or url.startswith("/labs/") or url == "/harnessing/": return "/methods/"
     if url.startswith("/blueprint-ai-studio/labs/"): return "/methods/"
@@ -91,6 +93,8 @@ def breadcrumbs(url):
     parts = [("Home", "/")]
     if url.startswith("/creative/") and url != "/creative/":
         parts.append(("Music & Film", "/creative/"))
+    elif url.startswith("/build-log/") and url != "/build-log/":
+        parts.append(("Build Log", "/build-log/"))
     elif url.startswith("/blueprint-ai-studio/labs/"):
         parts += [("Methods & Labs", "/methods/"), ("Labs", "/labs/")]
     elif url.startswith("/labs/") and url != "/labs/":
